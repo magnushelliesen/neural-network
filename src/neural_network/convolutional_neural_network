@@ -2,7 +2,8 @@
 By: Magnus Kvåle Helliesen
 """
 
-from neural_network.neural_network import NeuralNetwork
+from .neural_network import NeuralNetwork
+from .convolutions import Convolutions
 
 import numpy as np
 import pandas as pd
@@ -12,9 +13,37 @@ from numpy.typing import NDArray
 class ConvolutionalNeuralNetwork(NeuralNetwork):
     def __init__(self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int):
         super().__init__(dim_input, dim_hidden, n_hidden, dim_output)
-        self.convolutional_layers = []
+        self.convolutional_layers = [
+            Convolutions.identity,
+            Convolutions.sharpen,
+            Convolutions.strong_sharpen,
+            Convolutions.emboss,
+            Convolutions.laplacian_4,
+            Convolutions.laplacian_8,
+            Convolutions.sobel_x,
+            Convolutions.sobel_y,
+            Convolutions.prewitt_x,
+            Convolutions.prewitt_y,
+            Convolutions.scharr_x,
+            Convolutions.scharr_y
+        ]
+
         self.pooling_layers = []
 
+
+    @staticmethod
+    def _convolve(input: NDArray[np.float64], kernel: NDArray[np.float64]) -> NDArray[np.float64]:
+        input_height, input_width = input.shape
+        kernel_height, kernel_width = kernel.shape
+        output_height = input_height - kernel_height + 1
+        output_width = input_width - kernel_width + 1
+        output = np.zeros((output_height, output_width))
+
+        for i in range(output_height):
+            for j in range(output_width):
+                output[i, j] = np.sum(input[i:i+kernel_height, j:j+kernel_width] * kernel)
+
+        return output
 
     def train(
             self,
@@ -40,4 +69,24 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         step : float, optional
             Learning rate (default is 0.1).
         """
+
+        if isinstance(data, pd.DataFrame):
+            _ = data.sample(n=n, replace=True)
+            raise RuntimeError("No support for dataframe yet")
+
+        if isinstance(
+            data, (list, tuple)
+        ):  # pyright: ignore[reportUnnecessaryIsInstance]
+            pass
+        else:
+            raise ValueError("Unsupported data type")
+
+        convolved_data: List[Tuple[NDArray[np.float64], NDArray[np.float64]]] = []
+        for input, target in data:
+            for kernel in self.convolutional_layers:
+                convolved_input = self._convolve(input, kernel)
+                convolved_data.append((convolved_input, target))
+
+        data = convolved_data
+
         super().train(data, n, step)
