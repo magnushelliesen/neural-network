@@ -6,12 +6,17 @@ from .neural_network import NeuralNetwork
 from .kernels import Kernels
 
 import numpy as np
+from math import sqrt
 import pandas as pd
 from typing import List, Tuple
 from numpy.typing import NDArray
 
 class ConvolutionalNeuralNetwork(NeuralNetwork):
     def __init__(self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int):
+
+        if sqrt(dim_input) % 1 != 0:
+            raise ValueError("dim_input must be a perfect square")
+
         super().__init__(dim_input, dim_hidden, n_hidden, dim_output)
         self.kernels = [
             Kernels.identity,
@@ -141,8 +146,11 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         self._last_convolved_input = None
         convolved_relu_input: Tuple[NDArray[np.float64], ...] = ()
         convolved_relu_flattened_input: Tuple[NDArray[np.float64], ...] = ()
+
+        m_n: int = int(sqrt(self.dim_input))
+
         for kernel in self.kernels:
-            convolved_relu_input += (self._center_matrix(self._shrink_matrix(self._relu(self._convolve(input, kernel)), 28, 28)),)
+            convolved_relu_input += (self._center_matrix(self._shrink_matrix(self._relu(self._convolve(input, kernel)), m_n, m_n)),)
             convolved_relu_flattened_input += (convolved_relu_input[-1].flatten(),)
 
         self._last_convolved_input = convolved_relu_input
