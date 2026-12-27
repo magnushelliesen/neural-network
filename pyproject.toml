@@ -1,0 +1,30 @@
+[project]
+name = "neural-network"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "magnushelliesen", email = "magnus.helliesen@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib==3.9.0",
+    "numpy==2.0.0",
+    "pandas==2.2.2",
+]
+
+[project.scripts]
+neural-network = "neural_network:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "black==25.9.0",
+    "coverage>=7.13.5",
+    "mypy==1.18.2",
+    "pre-commit==4.3.0",
+    "pytest>=9.0.3",
+]
