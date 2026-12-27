@@ -67,6 +67,9 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
 
         N, M = input.shape
 
+        if N == n and M == m:
+            return input
+
         # Get number of rows and columns to remove
         N_div_n, N_mod_n = divmod(N, n)
         M_div_m, M_mod_m = divmod(M, m)
@@ -150,13 +153,13 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         pre_processes_input: Tuple[NDArray[np.float64], ...] = ()
         pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
 
-        m_n: int = self.dim_raw_input
-
         for kernel in self.kernels:
             pre_processes_input += (
                 self._center_matrix(
                     self._shrink_matrix(
-                        self._relu(self._convolve(input, kernel)), m_n, m_n
+                        self._relu(self._convolve(input, kernel)),
+                        self.dim_raw_input,
+                        self.dim_raw_input,
                     )
                 ),
             )
