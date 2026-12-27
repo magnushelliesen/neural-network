@@ -11,6 +11,7 @@ import pandas as pd
 from typing import List, Tuple
 from numpy.typing import NDArray
 
+
 class ConvolutionalNeuralNetwork(NeuralNetwork):
     def __init__(self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int):
 
@@ -30,14 +31,15 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
             Kernels.prewitt_x,
             Kernels.prewitt_y,
             Kernels.scharr_x,
-            Kernels.scharr_y
+            Kernels.scharr_y,
         ]
 
         self._last_convolved_input: Tuple[NDArray[np.float64], ...] | None = None
 
-
     @staticmethod
-    def _convolve(input: NDArray[np.float64], kernel: NDArray[np.float64]) -> NDArray[np.float64]:
+    def _convolve(
+        input: NDArray[np.float64], kernel: NDArray[np.float64]
+    ) -> NDArray[np.float64]:
         input_height, input_width = input.shape
         kernel_height, kernel_width = kernel.shape
         output_height = input_height - kernel_height + 1
@@ -46,19 +48,22 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
 
         for i in range(output_height):
             for j in range(output_width):
-                output[i, j] = np.sum(input[i:i+kernel_height, j:j+kernel_width] * kernel)
+                output[i, j] = np.sum(
+                    input[i : i + kernel_height, j : j + kernel_width] * kernel
+                )
 
         return output
 
-
     @staticmethod
-    def _shrink_matrix(input: NDArray[np.float64], n: int, m: int) -> NDArray[np.float64]:
+    def _shrink_matrix(
+        input: NDArray[np.float64], n: int, m: int
+    ) -> NDArray[np.float64]:
         """
         Function that maps one matrix input of shape (N, M) to another matrix of shape (n, m)
         """
 
         N, M = input.shape
-        
+
         # Get number of rows and columns to remove
         N_div_n, N_mod_n = divmod(N, n)
         M_div_m, M_mod_m = divmod(M, m)
@@ -68,18 +73,14 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         M_mod_m_div_2, M_mod_m_mod_2 = divmod(M_mod_m, 2)
 
         remove_t = N_mod_n_div_2
-        remove_b = N_mod_n_div_2+N_mod_n_mod_2
+        remove_b = N_mod_n_div_2 + N_mod_n_mod_2
         remove_l = M_mod_m_div_2
-        remove_r = M_mod_m_div_2+M_mod_m_mod_2
+        remove_r = M_mod_m_div_2 + M_mod_m_mod_2
 
         # Return P'XQ
-        return (
-            np.repeat(np.eye(n), N_div_n, axis=0).T
-            .dot(input[remove_t:N-remove_b, remove_l:M-remove_r])
-            .dot(np.repeat(np.eye(m), M_div_m, axis=0))
-            /(N_div_n*M_div_m)
-        )
-
+        return np.repeat(np.eye(n), N_div_n, axis=0).T.dot(
+            input[remove_t : N - remove_b, remove_l : M - remove_r]
+        ).dot(np.repeat(np.eye(m), M_div_m, axis=0)) / (N_div_n * M_div_m)
 
     @staticmethod
     def _center_matrix(input: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -125,7 +126,6 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
 
         return centered
 
-
     def predict(
         self, input: np.ndarray[Tuple[int], np.dtype[np.float64]]
     ) -> np.ndarray[Tuple[int], np.dtype[np.float64]]:
@@ -150,22 +150,27 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         m_n: int = int(sqrt(self.dim_input))
 
         for kernel in self.kernels:
-            convolved_relu_input += (self._center_matrix(self._shrink_matrix(self._relu(self._convolve(input, kernel)), m_n, m_n)),)
+            convolved_relu_input += (
+                self._center_matrix(
+                    self._shrink_matrix(
+                        self._relu(self._convolve(input, kernel)), m_n, m_n
+                    )
+                ),
+            )
             convolved_relu_flattened_input += (convolved_relu_input[-1].flatten(),)
 
         self._last_convolved_input = convolved_relu_input
         return self._activations(np.concatenate(convolved_relu_flattened_input))[-1]
 
-
     def train(
-            self,
-            data: (
-                List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
-                | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
-                | pd.DataFrame
-            ),
-            n: int,
-            step: float = 0.1,
+        self,
+        data: (
+            List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | pd.DataFrame
+        ),
+        n: int,
+        step: float = 0.1,
     ) -> None:
         """
         Trains the convolutional neural network.
@@ -193,11 +198,17 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         else:
             raise ValueError("Unsupported data type")
 
-        convolved_relu_flattened_data: List[Tuple[NDArray[np.float64], NDArray[np.float64]]] = []
+        convolved_relu_flattened_data: List[
+            Tuple[NDArray[np.float64], NDArray[np.float64]]
+        ] = []
         for input, target in data:
             convolved_relu_flattened_input: Tuple[NDArray[np.float64], ...] = ()
             for kernel in self.kernels:
-                convolved_relu_flattened_input += (self._relu(self._convolve(input, kernel)).flatten(),)
-            convolved_relu_flattened_data.append((np.concatenate(convolved_relu_flattened_input), target))
+                convolved_relu_flattened_input += (
+                    self._relu(self._convolve(input, kernel)).flatten(),
+                )
+            convolved_relu_flattened_data.append(
+                (np.concatenate(convolved_relu_flattened_input), target)
+            )
 
         super().train(convolved_relu_flattened_data, n, step)
