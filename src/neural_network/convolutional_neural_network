@@ -3,7 +3,7 @@ By: Magnus Kvåle Helliesen
 """
 
 from .neural_network import NeuralNetwork
-from .convolutions import Convolutions
+from .kernels import Kernels
 
 import numpy as np
 import pandas as pd
@@ -14,18 +14,18 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
     def __init__(self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int):
         super().__init__(dim_input, dim_hidden, n_hidden, dim_output)
         self.convolutional_layers = [
-            Convolutions.identity,
-            Convolutions.sharpen,
-            Convolutions.strong_sharpen,
-            Convolutions.emboss,
-            Convolutions.laplacian_4,
-            Convolutions.laplacian_8,
-            Convolutions.sobel_x,
-            Convolutions.sobel_y,
-            Convolutions.prewitt_x,
-            Convolutions.prewitt_y,
-            Convolutions.scharr_x,
-            Convolutions.scharr_y
+            Kernels.identity,
+            Kernels.sharpen,
+            Kernels.strong_sharpen,
+            Kernels.emboss,
+            Kernels.laplacian_4,
+            Kernels.laplacian_8,
+            Kernels.sobel_x,
+            Kernels.sobel_y,
+            Kernels.prewitt_x,
+            Kernels.prewitt_y,
+            Kernels.scharr_x,
+            Kernels.scharr_y
         ]
 
         self.pooling_layers = []
@@ -87,6 +87,4 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
                 convolved_input = self._convolve(input, kernel)
                 convolved_data.append((convolved_input, target))
 
-        data = convolved_data
-
-        super().train(data, n, step)
+        super().train(convolved_data, n, step)

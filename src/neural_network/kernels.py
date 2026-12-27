@@ -1,7 +1,7 @@
 import numpy as np
 
 
-class Convolutions:
+class Kernels:
     identity = np.array([[0, 0, 0], [0, 1, 0], [0, 0, 0]])
 
     # Sharpening filters
