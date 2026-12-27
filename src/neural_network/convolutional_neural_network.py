@@ -6,19 +6,18 @@ from .neural_network import NeuralNetwork
 from .kernels import Kernels
 
 import numpy as np
-from math import sqrt
 import pandas as pd
 from typing import List, Tuple
 from numpy.typing import NDArray
 
 
 class ConvolutionalNeuralNetwork(NeuralNetwork):
-    def __init__(self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int):
+    def __init__(
+        self, dim_raw_input: int, dim_hidden: int, n_hidden: int, dim_output: int
+    ):
 
-        if sqrt(dim_input) % 1 != 0:
-            raise ValueError("dim_input must be a perfect square")
-
-        super().__init__(dim_input, dim_hidden, n_hidden, dim_output)
+        super().__init__(dim_raw_input**2, dim_hidden, n_hidden, dim_output)
+        self.dim_raw_input = dim_raw_input
         self.kernels = [
             Kernels.identity,
             Kernels.sharpen,
@@ -35,6 +34,10 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         ]
 
         self._last_pre_processed_input: Tuple[NDArray[np.float64], ...] | None = None
+
+    @property
+    def last_pre_processed_input(self) -> Tuple[NDArray[np.float64], ...] | None:
+        return self._last_pre_processed_input
 
     @staticmethod
     def _convolve(
@@ -147,7 +150,7 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         pre_processes_input: Tuple[NDArray[np.float64], ...] = ()
         pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
 
-        m_n: int = int(sqrt(self.dim_input))
+        m_n: int = self.dim_raw_input
 
         for kernel in self.kernels:
             pre_processes_input += (
@@ -173,8 +176,6 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
             Tuple[NDArray[np.float64], NDArray[np.float64]]
         ] = []
 
-        m_n: int = int(sqrt(self.dim_input))
-
         for input, target in data:
             pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
             for kernel in self.kernels:
@@ -182,8 +183,8 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
                     self._center_matrix(
                         self._shrink_matrix(
                             self._relu(self._convolve(input, kernel)),
-                            m_n,
-                            m_n,
+                            self.dim_raw_input,
+                            self.dim_raw_input,
                         )
                     ).flatten(),
                 )
