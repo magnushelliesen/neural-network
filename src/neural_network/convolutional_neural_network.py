@@ -16,7 +16,6 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         self, dim_raw_input: int, dim_hidden: int, n_hidden: int, dim_output: int
     ):
 
-        super().__init__(dim_raw_input**2, dim_hidden, n_hidden, dim_output)
         self.dim_raw_input = dim_raw_input
         self.kernels = [
             Kernels.identity,
@@ -32,6 +31,9 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
             Kernels.scharr_x,
             Kernels.scharr_y,
         ]
+        super().__init__(
+            len(self.kernels) * dim_raw_input**2, dim_hidden, n_hidden, dim_output
+        )
 
         self._last_pre_processed_input: Tuple[NDArray[np.float64], ...] | None = None
 
