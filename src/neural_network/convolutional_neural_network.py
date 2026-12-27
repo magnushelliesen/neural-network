@@ -60,79 +60,86 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         return output
 
     @staticmethod
-    def _shrink_matrix(
+    def _resize_matrix(
         input: NDArray[np.float64], n: int, m: int
     ) -> NDArray[np.float64]:
-        """
-        Function that maps one matrix input of shape (N, M) to another matrix of shape (n, m)
-        """
+        """Resize a matrix to (n, m) using area-weighted averaging."""
+        if n <= 0 or m <= 0 or input.size == 0:
+            raise ValueError("Input and target dimensions must be positive")
 
-        N, M = input.shape
-
-        if N == n and M == m:
+        if input.shape == (n, m):
             return input
 
-        # Get number of rows and columns to remove
-        N_div_n, N_mod_n = divmod(N, n)
-        M_div_m, M_mod_m = divmod(M, m)
+        def axis_weights(source_size: int, target_size: int) -> NDArray[np.float64]:
+            source_starts = np.arange(source_size, dtype=np.float64)
+            target_edges = np.linspace(0, source_size, target_size + 1)
+            overlap = np.minimum(
+                target_edges[1:, None], source_starts + 1
+            ) - np.maximum(target_edges[:-1, None], source_starts)
+            return np.maximum(overlap, 0) / np.diff(target_edges)[:, None]
 
-        # Determine how many to the left/right/top/bottom
-        N_mod_n_div_2, N_mod_n_mod_2 = divmod(N_mod_n, 2)
-        M_mod_m_div_2, M_mod_m_mod_2 = divmod(M_mod_m, 2)
-
-        remove_t = N_mod_n_div_2
-        remove_b = N_mod_n_div_2 + N_mod_n_mod_2
-        remove_l = M_mod_m_div_2
-        remove_r = M_mod_m_div_2 + M_mod_m_mod_2
-
-        # Return P'XQ
-        return np.repeat(np.eye(n), N_div_n, axis=0).T.dot(
-            input[remove_t : N - remove_b, remove_l : M - remove_r]
-        ).dot(np.repeat(np.eye(m), M_div_m, axis=0)) / (N_div_n * M_div_m)
+        row_weights = axis_weights(input.shape[0], n)
+        column_weights = axis_weights(input.shape[1], m)
+        return row_weights @ input @ column_weights.T
 
     @staticmethod
     def _center_matrix(input: NDArray[np.float64]) -> NDArray[np.float64]:
-        # Get the coordinates of all non-white elements
-        non_zero_coords = np.argwhere(input != 255)
+        if input.size == 0:
+            raise ValueError("Cannot center an empty matrix")
 
-        if non_zero_coords.size == 0:
-            return np.zeros_like(
-                input
-            )  # Return a blank array if no non-white elements exist
+        varying = np.zeros(input.shape, dtype=bool)
+        vertical_changes = input[1:, :] != input[:-1, :]
+        horizontal_changes = input[:, 1:] != input[:, :-1]
+        varying[1:, :] |= vertical_changes
+        varying[:-1, :] |= vertical_changes
+        varying[:, 1:] |= horizontal_changes
+        varying[:, :-1] |= horizontal_changes
+        coordinates = np.argwhere(varying)
 
-        # Get the bounds of the non-white area
-        min_row, min_col = non_zero_coords.min(axis=0)
-        max_row, max_col = non_zero_coords.max(axis=0)
+        if coordinates.size == 0:
+            return input[:1, :1].copy()
 
-        # Determine the side length of the smallest square that can encompass all non-white elements
-        side_length = max(max_row - min_row, max_col - min_col) + 1
+        min_row, min_col = coordinates.min(axis=0)
+        max_row, max_col = coordinates.max(axis=0)
+        side_length = max(max_row - min_row + 1, max_col - min_col + 1)
+        height = min(side_length, input.shape[0])
+        width = min(side_length, input.shape[1])
+        start_row = max(
+            0, min((min_row + max_row - height + 1) // 2, input.shape[0] - height)
+        )
+        start_col = max(
+            0, min((min_col + max_col - width + 1) // 2, input.shape[1] - width)
+        )
+        cropped = input[start_row : start_row + height, start_col : start_col + width]
+        row_padding = side_length - height
+        col_padding = side_length - width
+        if row_padding == 0 and col_padding == 0:
+            return cropped
+        return np.pad(
+            cropped,
+            (
+                (row_padding // 2, row_padding - row_padding // 2),
+                (col_padding // 2, col_padding - col_padding // 2),
+            ),
+            mode="edge",
+        )
 
-        # Calculate the square subarray bounds
-        start_row = (min_row + max_row) // 2 - side_length // 2
-        start_col = (min_col + max_col) // 2 - side_length // 2
-        end_row = start_row + side_length
-        end_col = start_col + side_length
-
-        # Extract the cropped square, ensuring it does not exceed the original array dimensions
-        cropped = input[
-            max(0, start_row) : min(end_row, input.shape[0]),
-            max(0, start_col) : min(end_col, input.shape[1]),
-        ]
-
-        # Create a blank square array with the smallest required dimensions
-        centered = np.full((side_length, side_length), 255, dtype=input.dtype)
-
-        # Calculate offsets to place the cropped image in the center of the blank square
-        offset_row = (side_length - cropped.shape[0]) // 2
-        offset_col = (side_length - cropped.shape[1]) // 2
-
-        # Place the cropped square in the center of the new square
-        centered[
-            offset_row : offset_row + cropped.shape[0],
-            offset_col : offset_col + cropped.shape[1],
-        ] = cropped
-
-        return centered
+    def _pre_process_input(
+        self, input: NDArray[np.float64], kernel: NDArray[np.float64]
+    ) -> NDArray[np.float64]:
+        centered = self._center_matrix(
+            self._resize_matrix(
+                self._relu(self._convolve(input, kernel)),
+                self.dim_raw_input,
+                self.dim_raw_input,
+            )
+        )
+        padding = self.dim_raw_input - centered.shape[0]
+        if padding == 0:
+            return centered
+        before = padding // 2
+        after = padding - before
+        return np.pad(centered, ((before, after), (before, after)), mode="edge")
 
     def predict(
         self, input: np.ndarray[Tuple[int], np.dtype[np.float64]]
@@ -156,15 +163,7 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
 
         for kernel in self.kernels:
-            pre_processes_input += (
-                self._center_matrix(
-                    self._shrink_matrix(
-                        self._relu(self._convolve(input, kernel)),
-                        self.dim_raw_input,
-                        self.dim_raw_input,
-                    )
-                ),
-            )
+            pre_processes_input += (self._pre_process_input(input, kernel),)
             pre_processed_flattened_input += (pre_processes_input[-1].flatten(),)
 
         self._last_pre_processed_input = pre_processes_input
@@ -185,13 +184,7 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
             pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
             for kernel in self.kernels:
                 pre_processed_flattened_input += (
-                    self._center_matrix(
-                        self._shrink_matrix(
-                            self._relu(self._convolve(input, kernel)),
-                            self.dim_raw_input,
-                            self.dim_raw_input,
-                        )
-                    ).flatten(),
+                    self._pre_process_input(input, kernel).flatten(),
                 )
             pre_processed_flattened_data.append(
                 (np.concatenate(pre_processed_flattened_input), target)
