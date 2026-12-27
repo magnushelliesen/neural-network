@@ -45,6 +45,31 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
 
         return output
 
+
+    def predict(
+        self, input: np.ndarray[Tuple[int], np.dtype[np.float64]]
+    ) -> np.ndarray[Tuple[int], np.dtype[np.float64]]:
+        """
+        Predicts the output for a given input using the neural network.
+
+        Parameters
+        ----------
+        input : numpy.ndarray
+            Input array.
+
+        Returns
+        -------
+        numpy.ndarray
+            Predicted output.
+        """
+
+        convolved_input: List[NDArray[np.float64]] = []
+        for kernel in self.convolutional_layers:
+            convolved_input.extend(self._convolve(input, kernel).flatten())
+
+        return self._activations(np.concatenate(convolved_input))[-1]
+
+
     def train(
             self,
             data: (
@@ -83,8 +108,9 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
 
         convolved_data: List[Tuple[NDArray[np.float64], NDArray[np.float64]]] = []
         for input, target in data:
+            convolved_input: List[NDArray[np.float64]] = []
             for kernel in self.convolutional_layers:
-                convolved_input = self._convolve(input, kernel)
-                convolved_data.append((convolved_input, target))
+                convolved_input.extend(self._convolve(input, kernel).flatten())
+            convolved_data.append((np.concatenate(convolved_input), target))
 
         super().train(convolved_data, n, step)
