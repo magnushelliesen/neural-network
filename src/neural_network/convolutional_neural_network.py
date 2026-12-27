@@ -34,7 +34,7 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
             Kernels.scharr_y,
         ]
 
-        self._last_convolved_input: Tuple[NDArray[np.float64], ...] | None = None
+        self._last_pre_processed_input: Tuple[NDArray[np.float64], ...] | None = None
 
     @staticmethod
     def _convolve(
@@ -143,24 +143,24 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
             Predicted output.
         """
 
-        self._last_convolved_input = None
-        convolved_relu_input: Tuple[NDArray[np.float64], ...] = ()
-        convolved_relu_flattened_input: Tuple[NDArray[np.float64], ...] = ()
+        self._last_pre_processed_input = None
+        pre_processes_input: Tuple[NDArray[np.float64], ...] = ()
+        pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
 
         m_n: int = int(sqrt(self.dim_input))
 
         for kernel in self.kernels:
-            convolved_relu_input += (
+            pre_processes_input += (
                 self._center_matrix(
                     self._shrink_matrix(
                         self._relu(self._convolve(input, kernel)), m_n, m_n
                     )
                 ),
             )
-            convolved_relu_flattened_input += (convolved_relu_input[-1].flatten(),)
+            pre_processed_flattened_input += (pre_processes_input[-1].flatten(),)
 
-        self._last_convolved_input = convolved_relu_input
-        return self._activations(np.concatenate(convolved_relu_flattened_input))[-1]
+        self._last_pre_processed_input = pre_processes_input
+        return self._activations(np.concatenate(pre_processed_flattened_input))[-1]
 
     def train(
         self,
@@ -198,17 +198,26 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         else:
             raise ValueError("Unsupported data type")
 
-        convolved_relu_flattened_data: List[
+        pre_processed_flattened_data: List[
             Tuple[NDArray[np.float64], NDArray[np.float64]]
         ] = []
+
+        m_n: int = int(sqrt(self.dim_input))
+
         for input, target in data:
-            convolved_relu_flattened_input: Tuple[NDArray[np.float64], ...] = ()
+            pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
             for kernel in self.kernels:
-                convolved_relu_flattened_input += (
-                    self._relu(self._convolve(input, kernel)).flatten(),
+                pre_processed_flattened_input += (
+                    self._center_matrix(
+                        self._shrink_matrix(
+                            self._relu(self._convolve(input, kernel)),
+                            m_n,
+                            m_n,
+                        )
+                    ).flatten(),
                 )
-            convolved_relu_flattened_data.append(
-                (np.concatenate(convolved_relu_flattened_input), target)
+            pre_processed_flattened_data.append(
+                (np.concatenate(pre_processed_flattened_input), target)
             )
 
-        super().train(convolved_relu_flattened_data, n, step)
+        super().train(pre_processed_flattened_data, n, step)
