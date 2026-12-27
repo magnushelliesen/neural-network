@@ -1,0 +1,43 @@
+"""
+By: Magnus Kvåle Helliesen
+"""
+
+from neural_network.neural_network import NeuralNetwork
+
+import numpy as np
+import pandas as pd
+from typing import List, Tuple
+from numpy.typing import NDArray
+
+class ConvolutionalNeuralNetwork(NeuralNetwork):
+    def __init__(self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int):
+        super().__init__(dim_input, dim_hidden, n_hidden, dim_output)
+        self.convolutional_layers = []
+        self.pooling_layers = []
+
+
+    def train(
+            self,
+            data: (
+                List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+                | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+                | pd.DataFrame
+            ),
+            n: int,
+            step: float = 0.1,
+    ) -> None:
+        """
+        Trains the convolutional neural network.
+
+        Parameters
+        ----------
+        data : list[list[numpy.ndarray, numpy.ndarray]]
+            Training data pairs of input and target output.
+        n : int
+            Number of training iterations.
+        batch_size : int, optional
+            Size of each training batch (default is 10).
+        step : float, optional
+            Learning rate (default is 0.1).
+        """
+        super().train(data, n, step)

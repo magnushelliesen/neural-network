@@ -249,6 +249,7 @@ class NeuralNetwork:
         data: (
             List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
             | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | pd.DataFrame
         ),
         n: int,
         step: float = 0.1,
@@ -266,11 +267,16 @@ class NeuralNetwork:
             Learning rate (default is 0.1).
         """
 
-        if isinstance(data, (list, tuple)):
-            random_data = choices(data, k=n)
-        elif isinstance(data, pd.DataFrame):
-            random_df = data.sample(n=n, replace=True)
+        if isinstance(data, pd.DataFrame):
+            _ = data.sample(n=n, replace=True)
             raise RuntimeError("No support for dataframe yet")
+
+        if isinstance(
+            data, (list, tuple)
+        ):  # pyright: ignore[reportUnnecessaryIsInstance]
+            random_data = choices(data, k=n)
+        else:
+            raise ValueError("Unsupported data type")
 
         weights = tuple(x.copy() for x in self.weights)
         biases = tuple(x.copy() for x in self.biases)
@@ -296,6 +302,7 @@ class NeuralNetwork:
         data: (
             List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
             | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | pd.DataFrame
         ),
         n: int,
         batch_size: int = 10,
@@ -314,11 +321,16 @@ class NeuralNetwork:
             Learning rate (default is 0.1).
         """
 
-        if isinstance(data, (list, tuple)):
-            random_data_batches = self.batchify(choices(data, k=n), batch_size)
-        elif isinstance(data, pd.DataFrame):
-            random_df = data.sample(n=n, replace=True)
+        if isinstance(data, pd.DataFrame):
+            _ = data.sample(n=n, replace=True)
             raise RuntimeError("No support for dataframe yet")
+
+        if isinstance(
+            data, (list, tuple)
+        ):  # pyright: ignore[reportUnnecessaryIsInstance]
+            random_data_batches = self.batchify(choices(data, k=n), batch_size)
+        else:
+            raise ValueError("Unsupported data type")
 
         weights = tuple(x.copy() for x in self.weights)
         biases = tuple(x.copy() for x in self.biases)
@@ -384,11 +396,15 @@ class NeuralNetwork:
                 delta = activations[i] - target
                 delta_weights[i] -= step * np.outer(delta, activations[i - 1])
             elif i == 0:
-                delta = delta.dot(self.weights[i + 1]).T * (activations[i] > 0)
+                delta = delta.dot(  # pyright: ignore[reportPossiblyUnboundVariable]
+                    self.weights[i + 1]
+                ).T * (activations[i] > 0)
                 delta_weights[i] -= step * np.outer(delta, input)
             else:
                 delta = (
-                    delta.dot(self.weights[i + 1]).T
+                    delta.dot(  # pyright: ignore[reportPossiblyUnboundVariable]
+                        self.weights[i + 1]
+                    ).T
                     * activations[i]
                     * (1 - activations[i])
                 )
