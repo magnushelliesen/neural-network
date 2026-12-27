@@ -162,6 +162,37 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         self._last_pre_processed_input = pre_processes_input
         return self._activations(np.concatenate(pre_processed_flattened_input))[-1]
 
+    def _pre_process_data(
+        self,
+        data: (
+            List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+        ),
+    ) -> List[Tuple[NDArray[np.float64], NDArray[np.float64]]]:
+        pre_processed_flattened_data: List[
+            Tuple[NDArray[np.float64], NDArray[np.float64]]
+        ] = []
+
+        m_n: int = int(sqrt(self.dim_input))
+
+        for input, target in data:
+            pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
+            for kernel in self.kernels:
+                pre_processed_flattened_input += (
+                    self._center_matrix(
+                        self._shrink_matrix(
+                            self._relu(self._convolve(input, kernel)),
+                            m_n,
+                            m_n,
+                        )
+                    ).flatten(),
+                )
+            pre_processed_flattened_data.append(
+                (np.concatenate(pre_processed_flattened_input), target)
+            )
+
+        return pre_processed_flattened_data
+
     def train(
         self,
         data: (
@@ -194,30 +225,47 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         if isinstance(
             data, (list, tuple)
         ):  # pyright: ignore[reportUnnecessaryIsInstance]
-            pass
+            pre_processed_flattened_data = self._pre_process_data(data)
         else:
             raise ValueError("Unsupported data type")
 
-        pre_processed_flattened_data: List[
-            Tuple[NDArray[np.float64], NDArray[np.float64]]
-        ] = []
-
-        m_n: int = int(sqrt(self.dim_input))
-
-        for input, target in data:
-            pre_processed_flattened_input: Tuple[NDArray[np.float64], ...] = ()
-            for kernel in self.kernels:
-                pre_processed_flattened_input += (
-                    self._center_matrix(
-                        self._shrink_matrix(
-                            self._relu(self._convolve(input, kernel)),
-                            m_n,
-                            m_n,
-                        )
-                    ).flatten(),
-                )
-            pre_processed_flattened_data.append(
-                (np.concatenate(pre_processed_flattened_input), target)
-            )
-
         super().train(pre_processed_flattened_data, n, step)
+
+    def batch_train(
+        self,
+        data: (
+            List[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | Tuple[Tuple[NDArray[np.float64], NDArray[np.float64]]]
+            | pd.DataFrame
+        ),
+        n: int,
+        batch_size: int = 10,
+        step: float = 0.1,
+    ) -> None:
+        """
+        Trains the convolutional neural network using mini-batches.
+
+        Parameters
+        ----------
+        data : list[list[numpy.ndarray, numpy.ndarray]]
+            Training data pairs of input and target output.
+        n : int
+            Number of training iterations.
+        batch_size : int, optional
+            Size of each training batch (default is 10).
+        step : float, optional
+            Learning rate (default is 0.1).
+        """
+
+        if isinstance(data, pd.DataFrame):
+            _ = data.sample(n=n, replace=True)
+            raise RuntimeError("No support for dataframe yet")
+
+        if isinstance(
+            data, (list, tuple)
+        ):  # pyright: ignore[reportUnnecessaryIsInstance]
+            pre_processed_flattened_data = self._pre_process_data(data)
+        else:
+            raise ValueError("Unsupported data type")
+
+        super().batch_train(pre_processed_flattened_data, n, batch_size, step)
