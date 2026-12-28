@@ -60,6 +60,10 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
         return output
 
     @staticmethod
+    def _de_mean(input: NDArray[np.float64]) -> NDArray[np.float64]:
+        return input - np.mean(input)
+
+    @staticmethod
     def _resize_matrix(
         input: NDArray[np.float64], n: int, m: int
     ) -> NDArray[np.float64]:
@@ -129,7 +133,7 @@ class ConvolutionalNeuralNetwork(NeuralNetwork):
     ) -> NDArray[np.float64]:
         centered = self._center_matrix(
             self._resize_matrix(
-                self._relu(self._convolve(input, kernel)),
+                self._relu(self._de_mean(self._convolve(input, kernel))),
                 self.dim_raw_input,
                 self.dim_raw_input,
             )
