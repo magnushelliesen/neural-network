@@ -136,23 +136,78 @@ class NeuralNetwork:
     def __repr__(self) -> str:
         return f"NeuralNetwork({self.dim_flattened_input}, {self.dim_hidden}, {self.n_hidden}, {self.dim_output})"
 
+    #############################
+    ### PREPROCESSING METHODS ###
+    #############################
+
     @staticmethod
-    def _center_input(input: NDArray[np.float64]) -> NDArray[np.float64]:
-        """
-        Centers the input by subtracting the mean.
+    def _resize_matrix(
+        input: NDArray[np.float64], n: int, m: int
+    ) -> NDArray[np.float64]:
+        """Resize a matrix to (n, m) using area-weighted averaging."""
+        if n <= 0 or m <= 0 or input.size == 0:
+            raise ValueError("Input and target dimensions must be positive")
 
-        Parameters
-        ----------
-        input : numpy.ndarray
-            Input array.
+        if input.shape == (n, m):
+            return input
 
-        Returns
-        -------
-        numpy.ndarray
-            Centered input array.
-        """
+        def axis_weights(source_size: int, target_size: int) -> NDArray[np.float64]:
+            source_starts = np.arange(source_size, dtype=np.float64)
+            target_edges = np.linspace(0, source_size, target_size + 1)
+            overlap = np.minimum(
+                target_edges[1:, None], source_starts + 1
+            ) - np.maximum(target_edges[:-1, None], source_starts)
+            return np.maximum(overlap, 0) / np.diff(target_edges)[:, None]
 
-        return input - np.mean(input)
+        row_weights = axis_weights(input.shape[0], n)
+        column_weights = axis_weights(input.shape[1], m)
+        return row_weights @ input @ column_weights.T
+
+    @staticmethod
+    def _center_matrix(input: NDArray[np.float64]) -> NDArray[np.float64]:
+        if input.size == 0:
+            raise ValueError("Cannot center an empty matrix")
+
+        varying = np.zeros(input.shape, dtype=bool)
+        vertical_changes = input[1:, :] != input[:-1, :]
+        horizontal_changes = input[:, 1:] != input[:, :-1]
+        varying[1:, :] |= vertical_changes
+        varying[:-1, :] |= vertical_changes
+        varying[:, 1:] |= horizontal_changes
+        varying[:, :-1] |= horizontal_changes
+        coordinates = np.argwhere(varying)
+
+        if coordinates.size == 0:
+            return input[:1, :1].copy()
+
+        min_row, min_col = coordinates.min(axis=0)
+        max_row, max_col = coordinates.max(axis=0)
+        side_length = max(max_row - min_row + 1, max_col - min_col + 1)
+        height = min(side_length, input.shape[0])
+        width = min(side_length, input.shape[1])
+        start_row = max(
+            0, min((min_row + max_row - height + 1) // 2, input.shape[0] - height)
+        )
+        start_col = max(
+            0, min((min_col + max_col - width + 1) // 2, input.shape[1] - width)
+        )
+        cropped = input[start_row : start_row + height, start_col : start_col + width]
+        row_padding = side_length - height
+        col_padding = side_length - width
+        if row_padding == 0 and col_padding == 0:
+            return cropped
+        return np.pad(
+            cropped,
+            (
+                (row_padding // 2, row_padding - row_padding // 2),
+                (col_padding // 2, col_padding - col_padding // 2),
+            ),
+            mode="edge",
+        )
+
+    #############################
+    ### ACTIVATION FUNCTIONS ###
+    #############################
 
     @staticmethod
     def _sigmoid(x: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -207,6 +262,10 @@ class NeuralNetwork:
         """
 
         return np.exp(x) / np.exp(x).sum()
+
+    ###########################
+    ### FORWARD PROPAGATION ###
+    ###########################
 
     def _activations(
         self, input: NDArray[np.float64]
@@ -272,6 +331,10 @@ class NeuralNetwork:
         """
 
         return self._activations(input)[-1]
+
+    ###############################
+    ### BACKPROPAGATION METHODS ###
+    ###############################
 
     def train(
         self,
@@ -397,6 +460,11 @@ class NeuralNetwork:
 
         self._training += n
 
+    @staticmethod
+    def batchify(x: List[Any], n: int) -> Iterator[List[Any]]:
+        for i in range(0, len(x), n):
+            yield x[i : i + n]
+
     def backpropagation(
         self, input: NDArray[np.float64], target: NDArray[np.float64], step: float = 0.1
     ) -> Tuple[List[NDArray[np.float64]], List[NDArray[np.float64]]]:
@@ -439,8 +507,3 @@ class NeuralNetwork:
             delta_biases[i] -= step * delta
 
         return delta_weights, delta_biases
-
-    @staticmethod
-    def batchify(x: List[Any], n: int) -> Iterator[List[Any]]:
-        for i in range(0, len(x), n):
-            yield x[i : i + n]
