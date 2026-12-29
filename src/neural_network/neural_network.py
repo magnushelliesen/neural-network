@@ -15,7 +15,11 @@ class NeuralNetwork:
     """
 
     def __init__(
-        self, dim_flattened_input: int, dim_hidden: int, n_hidden: int, dim_output: int
+        self,
+        dim_input: Tuple[int, int],
+        dim_hidden: int,
+        n_hidden: int,
+        dim_output: int,
     ) -> None:
         """
         Initializes the neural network with given dimensions for input, hidden, and output layers.
@@ -23,8 +27,8 @@ class NeuralNetwork:
 
         Parameters
         ----------
-        dim_flattened_input : int
-            Dimension of the flattened input layer.
+        dim_input : Tuple[int, int]
+            Dimensions of the input layer (rows, columns).
         dim_hidden : int
             Dimension of each hidden layer.
         n_hidden : int
@@ -34,6 +38,8 @@ class NeuralNetwork:
         """
 
         self._training = 0
+
+        dim_flattened_input: int = dim_input[0] * dim_input[1]
 
         self._dim_flattened_input = dim_flattened_input
         self._dim_hidden = dim_hidden
