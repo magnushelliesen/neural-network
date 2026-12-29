@@ -141,7 +141,7 @@ class NeuralNetwork:
     #############################
 
     @staticmethod
-    def _resize_matrix(
+    def _resize_input(
         input: NDArray[np.float64], n: int, m: int
     ) -> NDArray[np.float64]:
         """Resize a matrix to (n, m) using area-weighted averaging."""
@@ -164,7 +164,7 @@ class NeuralNetwork:
         return row_weights @ input @ column_weights.T
 
     @staticmethod
-    def _center_matrix(input: NDArray[np.float64]) -> NDArray[np.float64]:
+    def _center_input(input: NDArray[np.float64]) -> NDArray[np.float64]:
         if input.size == 0:
             raise ValueError("Cannot center an empty matrix")
 
