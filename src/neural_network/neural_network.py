@@ -39,9 +39,7 @@ class NeuralNetwork:
 
         self._training = 0
 
-        dim_flattened_input: int = dim_input[0] * dim_input[1]
-
-        self._dim_flattened_input = dim_flattened_input
+        self._dim_flattened_input = dim_input[0] * dim_input[1]
         self._dim_input = dim_input
         self._dim_hidden = dim_hidden
         self._n_hidden = n_hidden
@@ -56,30 +54,36 @@ class NeuralNetwork:
 
         # Setup weights and biases from input layer to first hidden layer
         self._weights += (
-            (np.random.rand(dim_hidden, dim_flattened_input) - 0.5) / self.dim_hidden,
+            (np.random.rand(self.dim_hidden, self.dim_flattened_input) - 0.5)
+            / self.dim_hidden,
         )
-        self._biases += ((np.random.rand(dim_hidden) - 0.5) / self.dim_hidden,)
+        self._biases += ((np.random.rand(self.dim_hidden) - 0.5) / self.dim_hidden,)
 
         # Setup weights and biases between hidden layers
         for _ in range(self.n_hidden - 1):
             self._weights += (
-                (np.random.rand(dim_hidden, dim_hidden) - 0.5) / self.dim_hidden,
+                (np.random.rand(self.dim_hidden, self.dim_hidden) - 0.5)
+                / self.dim_hidden,
             )
-            self._biases += ((np.random.rand(dim_hidden) - 0.5) / self.dim_hidden,)
+            self._biases += ((np.random.rand(self.dim_hidden) - 0.5) / self.dim_hidden,)
 
         # Setup weights and biases from last hidden layer to output layer
         self._weights += (
-            (np.random.rand(dim_output, dim_hidden) - 0.5) / self.dim_output,
+            (np.random.rand(self.dim_output, self.dim_hidden) - 0.5) / self.dim_output,
         )
-        self._biases += ((np.random.rand(dim_output) - 0.5) / self.dim_output,)
+        self._biases += ((np.random.rand(self.dim_output) - 0.5) / self.dim_output,)
 
         # Storing initial weigths and biases
-        self._weights0 = tuple(x.copy() for x in self.weights)
-        self._biases0 = tuple(x.copy() for x in self.biases)
+        self._weights0 = tuple(x.copy() for x in self._weights)
+        self._biases0 = tuple(x.copy() for x in self._biases)
 
     @property
     def training(self) -> int:
         return self._training
+
+    @property
+    def dim_input(self) -> Tuple[int, int]:
+        return self._dim_input
 
     @property
     def dim_flattened_input(self) -> int:
@@ -131,6 +135,24 @@ class NeuralNetwork:
 
     def __repr__(self) -> str:
         return f"NeuralNetwork({self.dim_flattened_input}, {self.dim_hidden}, {self.n_hidden}, {self.dim_output})"
+
+    @staticmethod
+    def _center_input(input: NDArray[np.float64]) -> NDArray[np.float64]:
+        """
+        Centers the input by subtracting the mean.
+
+        Parameters
+        ----------
+        input : numpy.ndarray
+            Input array.
+
+        Returns
+        -------
+        numpy.ndarray
+            Centered input array.
+        """
+
+        return input - np.mean(input)
 
     @staticmethod
     def _sigmoid(x: NDArray[np.float64]) -> NDArray[np.float64]:
