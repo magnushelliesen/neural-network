@@ -17,7 +17,7 @@ def test_neural_network():
     data = [*type1_data, *type2_data]
 
     # Setup neural network
-    nn = NeuralNetwork(100, 50, 2, 2)
+    nn = NeuralNetwork((100, 1), 50, 2, 2)
 
     # Train neural network 10 000 times using batch_train method
     nn.batch_train(data, 10_000, 10)
