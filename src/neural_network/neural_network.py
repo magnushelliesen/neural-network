@@ -320,7 +320,7 @@ class NeuralNetwork:
             Learning rate (default is 0.1).
         """
 
-        if isinstance(data, (list, tuple)):  # pylance
+        if isinstance(data, (list, tuple)):
             random_data_batches = self.batchify(choices(data, k=n), batch_size)
         elif isinstance(
             data, pd.DataFrame
