@@ -42,6 +42,7 @@ class NeuralNetwork:
         dim_flattened_input: int = dim_input[0] * dim_input[1]
 
         self._dim_flattened_input = dim_flattened_input
+        self._dim_input = dim_input
         self._dim_hidden = dim_hidden
         self._n_hidden = n_hidden
         self._dim_output = dim_output
