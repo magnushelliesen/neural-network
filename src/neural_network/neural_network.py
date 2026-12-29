@@ -15,7 +15,7 @@ class NeuralNetwork:
     """
 
     def __init__(
-        self, dim_input: int, dim_hidden: int, n_hidden: int, dim_output: int
+        self, dim_flattened_input: int, dim_hidden: int, n_hidden: int, dim_output: int
     ) -> None:
         """
         Initializes the neural network with given dimensions for input, hidden, and output layers.
@@ -23,8 +23,8 @@ class NeuralNetwork:
 
         Parameters
         ----------
-        dim_input : int
-            Dimension of the input layer.
+        dim_flattened_input : int
+            Dimension of the flattened input layer.
         dim_hidden : int
             Dimension of each hidden layer.
         n_hidden : int
@@ -35,7 +35,7 @@ class NeuralNetwork:
 
         self._training = 0
 
-        self._dim_input = dim_input
+        self._dim_flattened_input = dim_flattened_input
         self._dim_hidden = dim_hidden
         self._n_hidden = n_hidden
         self._dim_output = dim_output
@@ -49,7 +49,7 @@ class NeuralNetwork:
 
         # Setup weights and biases from input layer to first hidden layer
         self._weights += (
-            (np.random.rand(dim_hidden, dim_input) - 0.5) / self.dim_hidden,
+            (np.random.rand(dim_hidden, dim_flattened_input) - 0.5) / self.dim_hidden,
         )
         self._biases += ((np.random.rand(dim_hidden) - 0.5) / self.dim_hidden,)
 
@@ -75,8 +75,8 @@ class NeuralNetwork:
         return self._training
 
     @property
-    def dim_input(self) -> int:
-        return self._dim_input
+    def dim_flattened_input(self) -> int:
+        return self._dim_flattened_input
 
     @property
     def dim_hidden(self) -> int:
@@ -123,7 +123,7 @@ class NeuralNetwork:
         return self._last_activations
 
     def __repr__(self) -> str:
-        return f"NeuralNetwork({self.dim_input}, {self.dim_hidden}, {self.n_hidden}, {self.dim_output})"
+        return f"NeuralNetwork({self.dim_flattened_input}, {self.dim_hidden}, {self.n_hidden}, {self.dim_output})"
 
     @staticmethod
     def _sigmoid(x: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -196,9 +196,9 @@ class NeuralNetwork:
             Activations from each layer stored in a tuple.
         """
 
-        if input.shape[0] != self.dim_input:
+        if input.shape[0] != self.dim_flattened_input:
             raise IndexError(
-                f"Input must have {self.dim_input} rows, not {input.shape[0]}"
+                f"Input must have {self.dim_flattened_input} rows, not {input.shape[0]}"
             )
         if len(input.shape) != 1:
             raise IndexError("Input must be 1d array")

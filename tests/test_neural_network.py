@@ -44,6 +44,6 @@ def test_neural_network():
     # Check properties
     assert nn.training == 20_000, "Training is wrong"
     assert nn.n_hidden == 2, "n_hidden is wrong"
-    assert nn.dim_input == 100, "dim_input is wrong"
+    assert nn.dim_flattened_input == 100, "dim_input is wrong"
     assert nn.dim_hidden == 50, "dim_hidden is wrong"
     assert nn.dim_output == 2, "dim_output is wrong"
