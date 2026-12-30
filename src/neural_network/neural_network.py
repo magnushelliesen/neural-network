@@ -205,9 +205,9 @@ class NeuralNetwork:
             mode="edge",
         )
 
-    #############################
+    ############################
     ### ACTIVATION FUNCTIONS ###
-    #############################
+    ############################
 
     @staticmethod
     def _sigmoid(x: NDArray[np.float64]) -> NDArray[np.float64]:
